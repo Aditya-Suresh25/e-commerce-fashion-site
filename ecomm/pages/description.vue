@@ -59,11 +59,11 @@
       </div>
 
       <NuxtLink
-        :to="`/cart?productId=${product.id}&quantity=${quantity}`"
-        class="text-white bg-orange-600 border-4 border-orange-600 px-8 py-3 rounded-full font-monteserrat text-[16px] hover:bg-red-500 transition no-underline"
-      >
-        View Cart
-      </NuxtLink>
+  :to="currentUser ? `/cart?userid=${currentUser.uid}&productId=${product.id}&quantity=${quantity}` : '/login'"
+  class="text-white bg-orange-600 border-4 border-orange-600 px-8 py-3 rounded-full font-monteserrat text-[16px] hover:bg-red-500 transition no-underline"
+>
+  View Cart
+</NuxtLink>
 
       <!-- Similar Items Section -->
       <div class="w-full mt-6">
@@ -133,12 +133,17 @@
 import { ref, onMounted, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { useFetch } from '#app'
+import { getAuth, onAuthStateChanged } from "firebase/auth";
 
+
+const currentUser = ref(null);
 const route = useRoute()
 const productId = ref(route.query.id)
 const product = ref({})
 const quantity = ref(1)
 const similarItems = ref([])
+const uid = computed(() => currentUser.value?.uid || null)
+
 
 const fetchProduct = async (id) => {
   const response = await fetch(`https://fakestoreapi.com/products/${id}`)
@@ -169,7 +174,12 @@ watch(
 )
 
 const addToCart = async () => {
+  if (!uid.value) {
+  alert("Please login first");
+ route.replace('/login')
+}
   const data = {
+    uid:uid.value,
     productId: productId.value,
     quantity: quantity.value,
     product: {
@@ -202,5 +212,24 @@ const addToCart = async () => {
     console.error('Failed to add item to cart:', error.message)
   }
 }
+
+
+
+const auth = getAuth();
+
+
+
+onAuthStateChanged(auth, (user) => {
+     currentUser.value = user;
+    if (user) {
+        console.log("UID:", user.uid);
+        // user.uid is available here
+    } else {
+        console.log("No user logged in");
+    }
+});
+
+
+
 </script>
 

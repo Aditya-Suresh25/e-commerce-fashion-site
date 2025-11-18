@@ -62,11 +62,12 @@ async function signInWithGoogle() {
 }
 
 async function saveUserInDB(uid, email, name) {
-  await $fetch("/api/users/store", {
+  await $fetch("http://localhost:2500/server/ecommerce/StoreUser", {
     method: "POST",
     body: { uid, email, name }
   });
 }
+
 
 
 

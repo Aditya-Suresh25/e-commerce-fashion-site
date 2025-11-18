@@ -45,7 +45,48 @@ async function connectDB() {
 connectDB();
 
 
+app.post("/server/auth/mongo-signup", async (req, res) => {
+  try {
+    const { email, password } = req.body;
 
+    const exist = await database.collection("users").findOne({ email });
+
+    if (exist) {
+      return res.status(400).json({ error: "User already exists" });
+    }
+
+    const user = await database.collection("users").insertOne({
+      email,
+      password,
+      provider: "mongodb",
+      createdAt: new Date(),
+    });
+
+    res.json({ success: true, user });
+  } catch (error) {
+    res.status(500).json({ error: error.message });
+  }
+});
+
+
+app.post("/server/auth/mongo-login", async (req, res) => {
+  try {
+    const { email, password } = req.body;
+
+    const user = await database.collection("users").findOne({
+      email,
+      password,
+    });
+
+    if (!user) {
+      return res.status(400).json({ error: "Invalid credentials" });
+    }
+
+    res.json({ success: true, user });
+  } catch (error) {
+    res.status(500).json({ error: error.message });
+  }
+});
 
 
 import Stripe from 'stripe';
@@ -72,7 +113,14 @@ app.post("/api/stripe/create-intent", async (req, res) => {
 // Get all cart items
 app.get("/server/ecommerce/GetCartItems", async (req, res) => {
   try {
-    const result = await collection.find({}).toArray();
+    const uid = req.query.uid;
+
+     if (!uid) {
+      return res.status(400).json({ error: "Missing uid" });
+    }
+
+
+    const result = await collection.find({uid}).toArray();
     res.json(result);
   } catch (error) {
     console.error("Error retrieving cart items:", error);
@@ -83,12 +131,16 @@ app.get("/server/ecommerce/GetCartItems", async (req, res) => {
 // Add item to cart
 app.post("/server/ecommerce/AddToCart", async (req, res) => {
   try {
-    const { productId, quantity, product } = req.body;
-
+    const { uid,productId, quantity, product } = req.body;
+    if (!uid) {
+      return res.status(400).json({ error: "Missing user UID" });
+    }
     const result = await collection.insertOne({
+      uid,
       productId,
       quantity,
       product,
+      createdAt: new Date()
     });
 
     res.json({ message: "Added to cart successfully", id: result.insertedId });

@@ -13,7 +13,7 @@ const errorMessage = ref("")
 // Store user in DB
 async function saveUserInDB(uid, email, name) {
   try {
-    await $fetch("/api/users/store", {
+    await $fetch("http://localhost:2500/server/ecommerce/StoreUser", {
       method: "POST",
       body: { uid, email, name }
     })
@@ -21,6 +21,7 @@ async function saveUserInDB(uid, email, name) {
     console.error("DB SAVE ERROR:", err)
   }
 }
+
 
 async function signup() {
   errorMessage.value = ""

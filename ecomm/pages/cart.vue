@@ -84,6 +84,9 @@ import { ref, onMounted } from "vue";
 import { loadStripe } from "@stripe/stripe-js";
 import { useRuntimeConfig } from "#app";
 
+const route = useRoute();
+const userUid = ref(route.query.userid);  // 👈 this has UID
+
 const config = useRuntimeConfig();
 const stripePk = config.public.NUXT_STRIPE_PUBLIC_KEY;
 
@@ -103,10 +106,16 @@ onMounted(() => {
 
 const fetchCartItems = async () => {
   try {
-    const response = await fetch("http://localhost:2500/server/ecommerce/GetCartItems");
+   const response = await fetch(`http://localhost:2500/server/ecommerce/GetCartItems?uid=${userUid.value}`);
     const data = await response.json();
-    cartItems.value = data;
-    totalPrice.value = data.reduce(
+    console.log(data)
+
+    // Filter by the UID in URL
+    console.log(userUid.value)
+    cartItems.value = data.filter(item => item.uid === userUid.value);
+    
+
+    totalPrice.value = cartItems.value.reduce(
       (acc, curr) => acc + curr.product.price * curr.quantity,
       0
     );
@@ -114,6 +123,7 @@ const fetchCartItems = async () => {
     console.error("Error fetching cart:", err);
   }
 };
+
 
 const removeFromCart = async (productId) => {
   await fetch(`http://localhost:2500/server/ecommerce/DeleteCartItem?id=${productId}`, {
